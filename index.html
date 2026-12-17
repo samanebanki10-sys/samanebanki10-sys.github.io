@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رنگین مارکت</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/vazirmatn/33.003/Vazirmatn-font-face.min.css">
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--ink:#1c2550;--mute:#667097;--line:#dde2ef;--main:#3346c9;--on:#fff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12162b;--card:#1c2240;--ink:#eef0fa;--mute:#a7aecf;--line:#333b63;--main:#8c9bff;--on:#12162b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.7}
+.stripe{height:10px;background:linear-gradient(90deg,#e5484d 0 16.6%,#f5a623 0 33.3%,#f7d842 0 50%,#2fa66a 0 66.6%,#2b8fd9 0 83.3%,#8a4fc7 0)}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.wrap{max-width:1000px;margin:auto;padding:12px 16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}h1{margin:0;font-size:1.6rem;font-weight:900}
+button,input,select,.btn{font:inherit;border-radius:10px;border:1px solid var(--line);padding:8px 14px;background:var(--card);color:var(--ink)}
+button,.btn{cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.primary{background:var(--main);color:var(--on);border-color:var(--main)}
+#q{width:100%;margin-top:10px}
+#cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}#cats button{white-space:nowrap}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+.p{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.p img,.noimg{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:8px}
+.p h3{margin:0;font-size:.95rem;flex:1}.price{font-weight:700}
+dialog{width:min(94vw,440px);border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:8px 0}
+.empty{color:var(--mute);grid-column:1/-1;text-align:center;padding:40px 0}
+</style>
+</head>
+<body>
+<div class="stripe"></div>
+<header><div class="wrap">
+<div class="top"><h1>رنگین مارکت</h1><button id="open" class="primary">سبد خرید (<span id="n">۰</span>)</button></div>
+<input id="q" type="search" placeholder="جستجو در محصولات" aria-label="جستجو">
+</div></header>
+<main class="wrap"><div id="cats"></div><div id="grid"></div></main>
+<footer class="wrap"><a class="btn" href="https://ble.ir/rangiRangiioo" target="_blank" rel="noopener">کانال ما در بله</a></footer>
+<dialog id="cart"><h2>سبد خرید</h2><div id="items"></div><p class="price" id="total"></p>
+<p id="msg">متن سفارش را کپی کنید و برای ما در بله بفرستید.</p>
+<textarea id="order" readonly rows="4" style="width:100%" hidden></textarea>
+<button id="copy" class="primary">کپی متن سفارش</button>
+<a class="btn" href="https://ble.ir/rangiRangiioo" target="_blank" rel="noopener">رفتن به بله</a>
+<button id="close">بستن</button></dialog>
+<script id="data" type="application/json">/*DATA*/[]</script>
+<script>
+const P=JSON.parse(document.getElementById('data').textContent.replace('/*DATA*/',''));
+const $=id=>document.getElementById(id),fa=n=>n.toLocaleString('fa-IR'),cart={};
+let cat='همه';
+function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function render(){
+ $('cats').replaceChildren(...['همه',...new Set(P.map(p=>p.cat))].map(c=>{const b=el('button',c,c===cat?'primary':'');b.onclick=()=>{cat=c;render()};return b}));
+ const list=P.map((p,i)=>[p,i]).filter(([p])=>(cat==='همه'||p.cat===cat)&&p.name.includes($('q').value.trim()));
+ $('grid').replaceChildren(...list.map(([p,i])=>{const d=el('article','','p');
+  if(p.img){const m=el('img');m.src=p.img;m.alt=p.name;d.append(m)}else d.append(el('div','','noimg'));
+  const b=el('button','افزودن به سبد','primary');b.onclick=()=>{cart[i]=(cart[i]||0)+1;draw()};
+  d.append(el('h3',p.name),el('div',fa(p.price)+' تومان','price'),b);return d}));
+ if(!list.length)$('grid').append(el('div',P.length?'محصولی پیدا نشد.':'محصولات به‌زودی اضافه می‌شوند.','empty'));
+}
+function draw(){
+ let count=0,sum=0;const lines=[];
+ $('items').replaceChildren(...Object.keys(cart).map(i=>{const p=P[i],q=cart[i];count+=q;sum+=q*p.price;lines.push(p.name+' × '+fa(q));
+  const r=el('div','','row'),box=el('span');
+  const add=(t,d)=>{const b=el('button',t);b.onclick=()=>{cart[i]+=d;if(!cart[i])delete cart[i];draw()};return b};
+  box.append(add('+',1),' '+fa(q)+' ',add('−',-1));r.append(el('span',p.name),box);return r}));
+ $('n').textContent=fa(count);$('total').textContent=count?'جمع: '+fa(sum)+' تومان':'سبد خرید خالی است.';
+ $('order').value=count?'سفارش از رنگین مارکت:\n'+lines.join('\n')+'\nجمع: '+fa(sum)+' تومان':'';
+ $('copy').disabled=!count;
+}
+$('q').oninput=render;$('open').onclick=()=>$('cart').showModal();$('close').onclick=()=>$('cart').close();
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('order').value);$('msg').textContent='متن سفارش کپی شد.'}catch(e){$('order').hidden=false;$('order').select();$('msg').textContent='متن زیر را دستی کپی کنید.'}};
+render();draw();
+</script>
+</body>
+</html>
